@@ -27,10 +27,20 @@ board=slab(-11.5,-5.3,1.6,17.8,21,15)
 battery=slab(10,0,1.6,20,31,5)
 panel=slab(10,1,10.5,21.4,26,1.6)
 for y in [-7,5]:panel+=slab(10,y,12.1,6,6,4.3)
-for a in [base,lid,board,battery,panel]:
+
+# Две стойки под пробное крепление крышки винтами М2.
+for x in [-17,-6]:
+    base+=hole(x,10,1.4,2.7,17.1)-hole(x,10,11,0.85,9)
+    lid-=hole(x,10,18,1.15,3)+hole(x,10,19.2,2.05,2)
+# Кнопки с внутренними буртиками. Между штоком и выключателем 0,25 мм.
+def cap(y,r):
+    return hole(10,y,16.65,1.55,1.15)+hole(10,y,17.7,r+.65,.7)+hole(10,y,18.3,r-.3,1.7)
+mark=cap(-7,4.6)-slab(10,-7,19.6,4,.85,1,.25)
+record=cap(5,3.2)-hole(10,5,19.6,1,1)
+parts=[base,lid,board,battery,panel,mark,record]
+for i,a in enumerate(parts):
     assert a.volume()>0 and len(a.decompose())==1
-for i,a in enumerate([base,lid,board,battery,panel]):
-    for b in [base,lid,board,battery,panel][:i]:assert (a^b).volume()<1e-5
+    for b in parts[:i]:assert (a^b).volume()<1e-5
 def save(name,m):
     mesh=m.to_mesh()
     with Path(name+'.stl').open('wb') as f:
@@ -43,4 +53,8 @@ def save(name,m):
     print(name,m.bounding_box(),m.volume())
 save('base',base)
 save('lid',lid.rotate((180,0,0)).translate((0,0,20)))
-save('layout',base+board+battery+panel+lid.translate((0,0,15)))
+
+for name,m in [('mark',mark),('record',record)]:
+    save(name,m.rotate((180,0,0)).translate((-10,-7 if name=='mark' else 5,20)))
+save('layout',base+board+battery+panel.translate((0,0,7))+(mark+record+lid).translate((0,0,17)))
+save('closed',base+lid+mark+record)

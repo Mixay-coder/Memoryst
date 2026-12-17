@@ -1,0 +1,619 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Memoryst | Демо</title>
+<style>
+:root {
+  color-scheme: light;
+  --board:#e8eaf5; --canvas:#f2f3fa; --surface:#fff; --ink:#202440;
+  --secondary:#5a607b; --line:#dce0f0; --accent:#3949c8; --soft:#e8ebff;
+  --cover:#22275a; --cover-ink:#eef0ff; --cover-trace:#8e9bfd;
+  --review:#8b4711; --review-fill:#fff3e5; --frame:#f9f9ff;
+  --ease:cubic-bezier(.16,1,.3,1);
+}
+* { box-sizing:border-box }
+body {
+  margin:0; background:var(--board); color:var(--ink);
+  font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;
+  -webkit-font-smoothing:antialiased;
+}
+body.dark {
+  color-scheme:dark;
+  --board:#101223; --canvas:#171a2e; --surface:#212641; --ink:#f2f3ff;
+  --secondary:#b6bcd8; --line:#383f62; --accent:#b5bfff; --soft:#343b67;
+  --cover:#2e3471; --cover-ink:#f2f3ff; --cover-trace:#9aa5ff;
+  --review:#ffd49d; --review-fill:#4e361e; --frame:#252a43;
+}
+::selection { background:var(--soft); color:var(--ink) }
+button,input { font:inherit; color:inherit; caret-color:var(--accent) }
+button { cursor:pointer; border:0; background:none }
+button:focus-visible,input:focus-visible { outline:2px solid var(--accent); outline-offset:2px }
+button:disabled { opacity:.55; cursor:default }
+svg { width:22px; height:22px; fill:none; stroke:currentColor; stroke-width:1.65; stroke-linecap:round; stroke-linejoin:round; flex-shrink:0 }
+.board { max-width:1296px; margin:auto; padding:28px 28px 24px }
+.masthead { display:flex; justify-content:space-between; align-items:center; gap:12px; margin:0 0 22px }
+.brand { font-size:25px; font-weight:720; letter-spacing:-.03em; line-height:1.1 }
+.brand span { display:block; font-size:13px; font-weight:450; letter-spacing:0; color:var(--secondary); margin-top:7px }
+.theme { display:flex; align-items:center; gap:7px; border-radius:12px; min-height:44px; padding:8px 12px; font-size:13px; background:var(--surface) }
+.theme svg { width:17px; height:17px }
+.phones { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:22px }
+.device {
+  min-width:0; background:var(--canvas); border-radius:43px;
+  height:746px; position:relative; display:flex; flex-direction:column; overflow:hidden;
+  box-shadow:inset 0 0 0 5px var(--frame),0 16px 48px #00000028;
+}
+.status { height:49px; flex-shrink:0; padding:15px 25px 0; display:flex; align-items:flex-start; justify-content:space-between; font-size:13px; font-weight:650; position:relative }
+.island { width:98px; height:25px; border-radius:20px; background:#090a13; position:absolute; left:50%; transform:translateX(-50%); top:10px }
+.status .icons { display:flex; gap:4px }
+.status svg { width:15px; height:15px; stroke-width:2 }
+.content { flex:1; overflow:auto; scrollbar-width:thin; scrollbar-color:var(--line) transparent; padding-bottom:12px }
+.navline { min-height:44px; display:flex; justify-content:space-between; align-items:center; padding:0 18px; color:var(--accent) }
+.iconbutton { min-width:44px; min-height:44px; display:grid; place-items:center; color:var(--accent); border-radius:10px }
+.iconbutton:hover,.tab:hover { background:var(--soft) }
+.back { display:flex; align-items:center; color:var(--accent); gap:4px; padding:0; min-height:44px; font-size:15px }
+.back svg { width:17px }
+.large-title { margin:0 23px 13px; font-size:33px; line-height:1.1; letter-spacing:-.035em; font-weight:730 }
+.cover { position:relative; isolation:isolate; overflow:hidden; background:var(--cover); color:var(--cover-ink); margin:0 18px 14px; border-radius:16px; min-height:148px; padding:24px 18px 20px }
+.cover h1 { position:relative; margin:0; max-width:185px; font-size:33px; font-weight:720; line-height:1.1; letter-spacing:-.03em }
+.cover p { position:relative; max-width:155px; margin:12px 0 0; color:#c4ccfa; font-size:13px; line-height:1.42 }
+.cover svg { position:absolute; right:-27px; top:4px; width:60%; height:100%; color:var(--cover-trace); z-index:-1; opacity:.76 }
+.cover svg g { transform-origin:center; animation:voice-trace 760ms var(--ease) }
+@keyframes voice-trace {
+  0% { transform:scaleY(.82); opacity:.72 }
+  45% { transform:scaleY(1.09); opacity:1 }
+  100% { transform:scaleY(1); opacity:1 }
+}
+.scope { display:grid; grid-template-columns:1fr 1fr; gap:3px; margin:0 18px 12px; padding:3px; border-radius:12px; background:var(--soft); position:relative; isolation:isolate }
+.scope::before {
+  content:''; position:absolute; inset:3px auto 3px 3px; width:calc((100% - 9px) / 2);
+  background:var(--surface); border-radius:9px; z-index:-1; transition:transform 230ms var(--ease);
+}
+.scope[data-scope="people"]::before { transform:translateX(calc(100% + 3px)) }
+.scope button { min-height:44px; font-size:14px; font-weight:650; color:var(--secondary); border-radius:9px }
+.scope button[aria-pressed="true"] { color:var(--accent) }
+.search { margin:0 18px 15px; background:var(--soft); border-radius:11px; display:flex; align-items:center; gap:7px; padding:0 12px; min-height:44px; color:var(--secondary) }
+.search svg { width:17px; height:17px }
+.search input { background:none; border:0; width:100%; font-size:14px; min-width:0 }
+.search input::placeholder { color:var(--secondary) }
+.question-form { padding:14px }
+.question-form .question-label { display:block; margin:0 0 8px; font-size:14px; font-weight:650 }
+.question-entry { display:flex; flex-wrap:wrap; gap:8px }
+.question-entry input {
+  flex:1 1 150px; min-width:0; min-height:44px; padding:0 10px; font-size:16px;
+  background:var(--canvas); border:1px solid var(--line); border-radius:9px;
+}
+.question-entry input::placeholder { color:var(--secondary) }
+.question-entry .primary { margin:0 }
+.example { display:block; padding:0 24px; text-align:left; min-height:44px; color:var(--accent); font-size:14px }
+.answer { padding:14px }
+.answer h2 { font-size:17px; margin:0 0 7px }
+.answer p { font-size:16px; margin:0 0 12px; line-height:1.42 }
+.answer .quote { font-size:15px; margin:0; color:var(--secondary) }
+.answer .link { margin-top:6px }
+.answer-status { margin:0 24px 12px; color:var(--secondary); font-size:14px; line-height:1.4 }
+.section-label { font-size:13px; font-weight:650; color:var(--secondary); margin:20px 24px 8px }
+.group { margin:0 18px 18px; background:var(--surface); border-radius:14px; overflow:hidden }
+.row {
+  display:flex; text-align:left; width:100%; min-height:44px; padding:15px 14px;
+  position:relative; gap:10px; align-items:center; overflow-wrap:anywhere;
+}
+.row[hidden] { display:none }
+.row + .row { border-top:1px solid var(--line) }
+.row:hover { background:color-mix(in srgb,var(--accent) 6%,var(--surface)) }
+.row:focus-visible,.transcript button:focus-visible { outline-offset:-3px }
+.rowtext { flex:1; min-width:0 }
+.person { font-size:13px; color:var(--secondary); margin-bottom:5px }
+.value { font-size:19px; line-height:1.25; letter-spacing:-.025em; font-weight:670 }
+.predicate { font-size:14px; color:var(--secondary); margin-top:5px }
+.source { display:flex; align-items:center; gap:5px; font-size:12px; color:var(--accent); margin-top:8px }
+.source svg,.chevron { width:15px; height:15px }
+.chevron { color:var(--secondary) }
+.record-name { font-size:16px; font-weight:650; line-height:1.3 }
+.meta { font-size:13px; color:var(--secondary); margin-top:4px }
+.wave { color:var(--accent) }
+.duration,.timestamp { font-variant-numeric:tabular-nums; color:var(--secondary); font-size:13px }
+.avatar { display:grid; place-items:center; border-radius:50%; width:43px; height:43px; background:var(--soft); color:var(--accent); font-size:14px; font-weight:700; flex-shrink:0 }
+.tabbar { display:flex; justify-content:center; gap:16px; flex-shrink:0; padding:6px 8px 17px; background:var(--surface); border-top:1px solid var(--line); position:relative }
+.tab { color:var(--secondary); font-size:11px; min-height:44px; min-width:93px; display:flex; flex-direction:column; justify-content:center; align-items:center; gap:3px; border-radius:10px }
+.tab.active { color:var(--accent); font-weight:700 }
+.tab svg { width:20px; height:20px }
+.home { position:absolute; bottom:6px; width:100px; height:4px; border-radius:5px; background:var(--ink); left:50%; transform:translateX(-50%) }
+.detail { padding:12px 23px 7px; overflow-wrap:anywhere }
+.detail h1 { font-size:29px; letter-spacing:-.035em; line-height:1.15; margin:3px 0 8px }
+.identity { display:flex; align-items:center; gap:12px }
+.identity .avatar { width:53px; height:53px; font-size:16px }
+.identity h1 { font-size:24px }
+.quote { font-size:18px; line-height:1.5; margin:0 0 12px }
+.quote-group { padding:17px 14px }
+.link { display:flex; align-items:center; gap:8px; color:var(--accent); font-size:14px; min-height:44px; text-align:left; padding:0 }
+.transcript { padding:12px 14px 15px; transition:background-color 240ms var(--ease) }
+.transcript + .transcript { border-top:1px solid var(--line) }
+.transcript.evidence { background:var(--soft) }
+.transcript p { font-size:16px; line-height:1.45; margin:8px 0 0 }
+.speaker { display:flex; justify-content:space-between; gap:8px; align-items:center }
+.speaker button { display:flex; align-items:center; gap:6px; text-align:left; min-height:44px; border-radius:9px; padding:0 8px; font-size:13px; font-weight:650; color:var(--accent) }
+.speaker button.unknown { background:var(--review-fill); color:var(--review) }
+.speaker svg { width:16px; height:16px }
+.transcript.assigned { animation:assigned 560ms var(--ease) }
+@keyframes assigned { from { background:var(--soft) } to { background:var(--surface) } }
+.empty { padding:18px 14px; color:var(--secondary); text-align:center; font-size:14px }
+.note { margin:12px 24px; font-size:13px; color:var(--secondary); line-height:1.5 }
+.foot { font-size:13px; color:var(--secondary); margin:17px 0 0; line-height:1.5 }
+.field { display:block; padding:13px 14px; border-bottom:1px solid var(--line); font-size:13px; color:var(--secondary) }
+.field input { border:1px solid var(--line); padding:9px; border-radius:8px; min-height:44px; background:var(--canvas); width:100%; margin-top:7px; color:var(--ink); font-size:16px }
+.field input::placeholder { color:var(--secondary) }
+.recording-area { text-align:center; padding:30px 16px 20px }
+.recording-area h2 { margin:0; font-size:21px }
+.recording-area p { margin:8px 0 0; color:var(--secondary); font-size:14px; line-height:1.4 }
+.upload-badge { display:grid; place-items:center; width:72px; height:72px; margin:20px auto 12px; border-radius:50%; color:var(--accent); background:var(--soft) }
+.upload-badge svg { grid-area:1/1; width:32px; height:32px; opacity:0; transform:scale(.86); transition:opacity 180ms var(--ease),transform 240ms var(--ease) }
+.upload-badge[data-phase="idle"] .upload-wave,
+.upload-badge[data-phase="uploading"] .upload-spinner,
+.upload-badge[data-phase="success"] .upload-check { opacity:1; transform:scale(1) }
+.upload-spinner circle { stroke-dasharray:22 29; transform-origin:center; animation:upload-spin 820ms linear infinite paused }
+.upload-badge[data-phase="uploading"] .upload-spinner circle { animation-play-state:running }
+@keyframes upload-spin { to { transform:rotate(360deg) } }
+.recording-area .upload-status { min-height:1.5em; margin:0 0 13px }
+.recording-area .primary { margin:0 auto }
+.primary[aria-disabled="true"] { opacity:.55; cursor:default }
+.sheet-overlay { position:absolute; inset:0; z-index:3; background:#0c102870; display:flex; align-items:flex-end; animation:scrim 160ms ease-out }
+.sheet { color:var(--ink); max-height:88%; overflow:auto; width:100%; background:var(--canvas); border-radius:23px 23px 0 0; padding:14px 0 22px; animation:reveal 240ms var(--ease) }
+@keyframes reveal { from { transform:translateY(22px) } to { transform:translateY(0) } }
+@keyframes scrim { from { opacity:0 } to { opacity:1 } }
+.sheet-heading { display:flex; justify-content:space-between; gap:6px; align-items:center; margin:0 16px 4px 23px }
+.sheet-heading h2 { font-size:23px; margin:0; letter-spacing:-.03em }
+.sheet .quote { margin:5px 24px 12px; font-size:15px; color:var(--secondary) }
+.sheet .section-label { margin-top:13px }
+.sheet .row { padding:10px 13px }
+.sheet .row svg { color:var(--accent) }
+.sheet .row .avatar { width:30px; height:30px; font-size:11px }
+.sheet .group { margin-bottom:11px }
+.sheet .field { border-bottom:0 }
+.primary { display:block; margin:0 14px 14px; padding:0 14px; background:var(--accent); color:var(--surface); min-height:44px; border-radius:9px; font-weight:660 }
+@media(max-width:990px) {
+  .board { padding:20px 18px }
+  .phones { gap:14px }
+  .large-title { font-size:29px }
+  .cover h1 { font-size:30px }
+}
+@media(max-width:810px) {
+  .board { max-width:460px; padding:14px 9px 18px }
+  .masthead { margin:0 6px 12px }
+  .phones { display:block }
+  .device:not(:first-child) { display:none }
+  .device { height:min(760px,max(590px,calc(100svh - 92px))); border-radius:35px }
+  .foot { margin:12px 7px 0 }
+}
+@media(max-width:360px) {
+  .theme { padding-inline:8px }
+  .cover,.group,.search,.scope { margin-inline:14px }
+  .cover h1 { font-size:29px }
+  .cover p { max-width:140px }
+}
+@media(prefers-reduced-motion:reduce) {
+  *,*::before,*::after { transition:none!important; animation:none!important; scroll-behavior:auto!important }
+}
+body{--board:#e3ebe9;--canvas:#f3f6f5;--surface:#fff;--ink:#162e31;--secondary:#536669;--accent:#006958;--soft:#deebe7;--line:#d6e3df;--frame:#fcfffe}
+body.dark{--board:#091719;--canvas:#102224;--surface:#1a3033;--ink:#f4faf8;--secondary:#b4c9c5;--accent:#78e6c8;--soft:#24423d;--line:#314b49;--frame:#263b3c}
+.brand{display:flex;align-items:center;gap:12px}
+.brand span{margin:0;font-size:14px}
+.brand:before{content:"";width:29px;height:28px;background:var(--accent);clip-path:polygon(0 38%,12% 38%,12% 62%,0 62%,0 38%,22% 38%,22% 15%,34% 15%,34% 85%,22% 85%,22% 38%,44% 38%,44% 0,56% 0,56% 100%,44% 100%,44% 38%,66% 38%,66% 20%,78% 20%,78% 80%,66% 80%,66% 38%,88% 38%,88% 33%,100% 33%,100% 67%,88% 67%,88% 38%)}
+.device{height:clamp(615px,calc(100dvh - 132px),760px);box-shadow:inset 0 0 0 4px var(--frame),0 9px 24px #0e322510}
+.device .group{border:1px solid var(--line)}
+.track{display:flex;margin:18px 22px 24px;gap:6px}
+.track button{flex:3;text-align:left;font-size:12px;font-variant-numeric:tabular-nums;color:var(--secondary)}
+.track button+button{flex:4;color:var(--accent)}
+.track span{height:52px;display:flex;align-items:center;margin-bottom:5px;justify-content:space-between;padding-inline:5px;border-radius:7px}
+.track i{background:currentColor;width:3px;border-radius:3px}
+.track button:is(:hover,[aria-pressed=true]) span{background:var(--soft)}
+.question-form{padding:8px}.question-entry input{border:0;background:transparent}.question-entry .primary{background:var(--accent);color:var(--surface)}
+.question-form:focus-within{box-shadow:inset 0 0 0 2px var(--accent);border-radius:13px}
+.example{margin-top:-8px}.memory-pane:has(.answer) .example{display:none}
+.answer p{font-size:21px;font-weight:650}
+.transcript{transition:none!important}.transcript.evidence{animation:none!important;background:var(--soft);box-shadow:inset 3px 0 var(--accent)}
+.device .avatar{background:var(--soft);color:var(--accent)}
+@media(max-width:560px){.board{padding:0;max-width:none}.masthead{margin:0;padding:10px 16px}.device{height:calc(100dvh - 64px);min-height:430px;border-radius:0;box-shadow:none}.status{display:none}.brand{font-size:21px}.theme{min-height:40px}.home{display:none}.tabbar{padding-bottom:max(10px,env(safe-area-inset-bottom))}}
+#local{color:var(--accent);font-weight:600;margin-left:auto;font-size:14px}.local{padding:10px 18px}.local .primary{position:relative;text-align:center;line-height:44px;margin:0;overflow:hidden}.local label:focus-within{outline:2px solid var(--accent);outline-offset:3px}.local input{position:absolute;inset:0;width:100%;opacity:0;cursor:pointer}.local p,.points span{font-size:14px;opacity:.76;overflow-wrap:anywhere}.local audio{width:100%;margin:12px 0}.points button{display:flex;width:100%;padding:18px 10px;justify-content:space-between;font-variant-numeric:tabular-nums;border-bottom:1px solid #8883}.points button[aria-pressed=true]{color:var(--accent);background:#38ab9112}@media(max-width:440px){.brand span{display:none}.masthead{gap:6px}}
+</style>
+</head>
+<body>
+<main class="board">
+  <header class="masthead">
+    <div class="brand">Memoryst <span>Демо</span></div>
+    <button id="local">Открыть WAV</button><button class="theme" type="button"></button>
+  </header>
+  <div class="phones"></div>
+
+</main>
+<script>
+(() => {
+const paths = {
+  moon:'M20 15A9 9 0 0 1 9 3a9 9 0 1 0 11 12Z',
+  memory:'M10 17a7 7 0 1 1 5-2l6 6 M8 5v6 M5 8h6',
+  wave:'M3 10v4 M7 6v12 M11 3v18 M15 7v10 M19 9v6 M23 11v2',
+  people:'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2 M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8 M17 4a4 4 0 0 1 0 8 M20 15a4 4 0 0 1 3 4v2',
+  gear:'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8 M9 3l1-1h4l1 3 3 1 3-1 2 4-2 2v3l2 2-2 4-3-1-3 1-1 3h-4l-1-3-3-1-3 1-2-4 2-2v-3l-2-2 2-4 3 1z',
+  plus:'M12 5v14 M5 12h14',
+  chevron:'M9 5l7 7-7 7',
+  back:'M15 5l-7 7 7 7',
+  search:'M10 17a7 7 0 1 1 0-14 7 7 0 0 1 0 14 M15 15l6 6',
+  quote:'M4 4h16v13H8l-4 4V4 M8 8h8 M8 12h5',
+  sun:'M12 3v2 M12 19v2 M3 12h2 M19 12h2 M5 5l2 2 M17 17l2 2 M5 19l2-2 M17 7l2-2 M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8',
+  wifi:'M3 8a15 15 0 0 1 18 0 M6 12a10 10 0 0 1 12 0 M9 16a5 5 0 0 1 6 0 M12 20h.01',
+  battery:'M2 6h17v12H2z M22 10v4 M5 9h11v6H5z',
+  close:'M6 6l12 12 M6 18L18 6',
+  check:'M5 12l4 4L19 6'
+};
+const icon = (name, css = '') => '<svg class="' + css + '" viewBox="0 0 24 24" aria-hidden="true"><path d="' + paths[name] + '"/></svg>';
+const contacts = [{id:'sasha',name:'Саша',alias:'',initials:'С'}];
+const records = [
+  {id:'tournament',title:'Турнир',date:'21 декабря',duration:'0:07',
+    voices:[{id:'s',name:'Саша',contactId:'sasha'},{id:'v1',name:'Голос 1'}],
+    segments:[{time:'0:00',text:'Когда турнир по доте?',voice:null},
+              {time:'0:03',text:'Турнир по доте будет 21 декабря в 12:00.',voice:'s'}]}
+];
+const facts = [
+  {id:'event',contact:'sasha',predicate:'Турнир по доте',value:'21 декабря в 12:00',record:'tournament',position:1,
+    question:'Когда турнир по доте?', answer:'21 декабря в 12:00.',
+    match:/^(?=.*(?:турнир|дот[аеуы]|dota))(?=.*(?:когда|сколько|время|дата|числа|день)).*$/u}
+];
+const initial = [
+  {tab:'memory',scope:'search',page:'memory'},
+  {tab:'memory',scope:'people',page:'person',id:'sasha'},
+  {tab:'wave',scope:'search',page:'record',id:'tournament'}
+];
+const getRecord = id => records.find(item => item.id === id);
+const getContact = id => contacts.find(item => item.id === id);
+const getFact = id => facts.find(item => item.id === id);
+const source = fact => getRecord(fact.record).segments[fact.position];
+const safe = value => String(value).replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+const arrow = icon('chevron','chevron');
+const group = (content, classes = '') => '<div class="group ' + classes + '">' + content + '</div>';
+const label = text => '<h2 class="section-label">' + text + '</h2>';
+const avatar = person => '<div class="avatar" aria-hidden="true">' + person.initials + '</div>';
+const back = '<div class="navline"><button class="back" data-action="back">' + icon('back') + 'Назад</button></div>';
+const top = (title,action,buttonLabel) => '<div class="navline"><span></span><button class="iconbutton" data-action="' + action + '" aria-label="' + buttonLabel + '">' + icon(action === 'settings' ? 'gear' : 'plus') + '</button></div>' + (title ? '<h1 class="large-title">' + title + '</h1>' : '');
+const search = text => '<label class="search">' + icon('search') + '<input type="search" aria-label="' + text + '" placeholder="' + text + '" maxlength="200"></label>';
+function factRow(fact) {
+  return '<button class="row" data-action="fact" data-id="' + fact.id + '"><span class="rowtext"><span class="person">' + fact.predicate + '</span><div class="value">' + fact.value + '</div><div class="source">' + icon('quote') + 'В записи с ' + source(fact).time + '</div></span>' + arrow + '</button>';
+}
+function personRow(person) {
+  return '<button class="row" data-action="person" data-id="' + person.id + '">' + avatar(person) + '<span class="rowtext"><div class="record-name">' + person.name + '</div><div class="meta">' + person.alias + '</div></span>' + arrow + '</button>';
+}
+function recordRow(record) {
+  return '<button class="row" data-action="record" data-id="' + record.id + '">' + icon('wave','wave') + '<span class="rowtext"><div class="record-name">' + record.title + '</div><div class="meta">' + record.date + ', 12:00</div></span><span class="duration">' + record.duration + '</span>' + arrow + '</button>';
+}
+function answerContent(state) {
+  if (state.searchPhase === 'busy') return '<p class="answer-status">Ищем в записи…</p>';
+  if (state.searchPhase !== 'done') return '';
+  if (!state.answer) return '<p class="answer-status">В записи нет ответа.</p>';
+  const fact = state.answer;
+  return group('<article class="answer"><p>' + fact.answer + '</p><blockquote class="quote">«' + source(fact).text + '»</blockquote>' +
+    '<button class="link" data-action="record" data-id="' + fact.record + '" data-evidence="' + fact.position + '">' +
+    icon('wave') + getRecord(fact.record).title + ', ' + source(fact).time + '</button></article>');
+}
+function memoryPane(state) {
+  if (state.scope === 'people') return search('Имя или прозвище') + group(contacts.map(personRow).join(''),'searchable');
+  return group('<form class="question-form"><div class="question-entry">' +
+    '<input type="search" name="question" aria-label="Вопрос о разговоре" placeholder="Вопрос по записи" maxlength="200" required value="' + safe(state.question) + '">' +
+    '<button class="primary" type="submit" aria-disabled="' + (state.searchPhase === 'busy') + '">Спросить</button></div></form>') +
+    '<div class="answer-region" aria-live="polite">' + answerContent(state) + '</div>' +
+    facts.map(fact =>
+      '<button class="example" data-action="example" data-id="' + fact.id + '">' + fact.question + '</button>'
+    ).join('') + label('Последняя запись') + group(records.map(recordRow).join(''));
+}
+function memory(state) {
+  const people = state.scope === 'people';
+  return top('Память',people ? 'new-person' : 'settings',people ? 'Добавить человека' : 'Настройки') +
+    '<div class="scope" data-scope="' + state.scope + '" role="group" aria-label="Раздел памяти">' +
+    [['search','Поиск'],['people','Люди']].map(([key,text]) => '<button data-action="scope" data-scope="' + key + '" aria-pressed="' + (state.scope === key) + '">' + text + '</button>').join('') + '</div>' +
+    '<div class="memory-pane">' + memoryPane(state) + '</div>';
+}
+function personView(person) {
+  const appearances = records.filter(record =>
+    record.segments.some(segment => record.voices.some(voice => voice.id === segment.voice && voice.contactId === person.id)) ||
+    facts.some(fact => fact.contact === person.id && fact.record === record.id)
+  );
+  const ownedFacts = facts.filter(fact => fact.contact === person.id);
+  return back + '<header class="detail identity">' + avatar(person) + '<div><h1>' + person.name + '</h1><div class="meta">' + person.alias + '</div></div></header>' +
+    label('Записи') + group(appearances.map(recordRow).join('') || '<p class="empty">Записей пока нет</p>') +
+    label('Что запомнить') + group(ownedFacts.map(factRow).join('') || '<p class="empty">Фактов пока нет</p>');
+}
+function timeline(state,record) {
+  return '<div class="track">'+record.segments.map((segment,i)=>{
+    const bars=[4,8,15,9,21,31,20,12,28,36,18,24,10,17,7,3,5,10,24,14,27,36,21,18,25,13,6,4,8,16,22,29,20,15,28,12,17,5,7,3,4,3];
+    return '<button aria-label="К реплике '+segment.time+'" aria-pressed="'+(state.evidence===i)+'" data-action="jump" data-position="'+i+'"><span>'+bars.slice(i?18:0,i?42:18).map(h=>'<i style="height:'+h+'px"></i>').join('')+'</span>'+segment.time+'</button>';
+  }).join('')+'</div>';
+}
+function transcript(state, record) {
+  const assigned = state.assigned;
+  return back + '<header class="detail"><h1>' + record.title + '</h1><div class="meta">' + record.date + ', 12:00 · ' + record.duration + '</div></header>' +
+    timeline(state,record) + label('Расшифровка') + group(record.segments.map((segment,index) => {
+      const voice = record.voices.find(item => item.id === segment.voice);
+      return '<article class="transcript' + (assigned === index ? ' assigned' : '') + (state.evidence === index ? ' evidence' : '') + '"><div class="speaker"><button class="' + (voice ? '' : 'unknown') + '" data-action="choose" data-position="' + index + '">' +
+        icon(voice ? 'wave' : 'quote') + (voice ? safe(voice.name) : 'Указать голос') +
+        '</button><span class="timestamp">' + segment.time + '</span></div><p>' + segment.text + '</p></article>';
+    }).join(''));
+}
+function voiceSheet(state, record, index) {
+  const segment = record.segments[state.position];
+  const availableContacts = contacts.filter(contact => !record.voices.some(voice => voice.contactId === contact.id));
+  const voiceRows = record.voices.map(voice => '<button class="row" data-action="assign" data-id="' + voice.id + '">' +
+    icon('wave') + '<span class="rowtext">' + safe(voice.name) + '</span>' + (voice.id === segment.voice ? icon('check') : '') + '</button>').join('');
+  const contactRows = availableContacts.map(contact => '<button class="row" data-action="assign-contact" data-id="' + contact.id + '">' +
+    avatar(contact) + '<span class="rowtext">' + contact.name + '</span></button>').join('');
+  return '<div class="sheet-overlay" data-dismiss="true"><section class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-title-' + index + '">' +
+    '<header class="sheet-heading"><h2 id="sheet-title-' + index + '">Кто говорит?</h2><button class="iconbutton" data-action="close-sheet" aria-label="Закрыть">' + icon('close') + '</button></header>' +
+    '<p class="quote">«' + segment.text + '»</p>' +
+    (voiceRows ? label('Голоса этой записи') + group(voiceRows) : '') +
+    (contactRows ? label('Люди из памяти') + group(contactRows) : '') +
+    label('Новый голос') + group('<form><label class="field">Имя или роль в этой записи<input name="voice" maxlength="100" required placeholder="Например, лектор"></label><button class="primary" type="submit">Назначить голос</button></form>') +
+    '</section></div>';
+}
+function captureView(){
+ return back + '<h1 class="large-title">Метки</h1><section class="local"><label class="primary">Выбрать WAV и CSV<input type="file" accept=".wav,.csv" multiple></label><p role="status">Файлы останутся на этом устройстве.</p><audio controls hidden></audio><div class="points"></div></section>';
+}
+async function loadPair(input){
+ const box=input.closest('.local'),audio=box.querySelector('audio'),points=box.querySelector('.points'),msg=box.querySelector('p');
+ const files=Array.from(input.files),waves=files.filter(f=>/\.wav$/i.test(f.name)),wave=waves[0];
+ input.value='';
+ const ticket=box.ticket={};
+ release(box);points.replaceChildren();audio.hidden=true;
+ if(waves.length!==1){msg.textContent='Выбери один WAV и его CSV.';return}
+ const id=wave.name.slice(0,-4),csv=files.find(f=>f.name.toLowerCase()===id.toLowerCase()+'.csv');
+ const header=new DataView(await wave.slice(0,12).arrayBuffer());
+ if(ticket!==box.ticket||!box.isConnected)return;
+ if(header.byteLength<12||header.getUint32(0)!==0x52494646||header.getUint32(8)!==0x57415645||header.getUint32(4,true)+8>wave.size){msg.textContent='WAV повреждён или записан не полностью.';return}
+ const rows=csv&&csv.size<2000000?(await csv.text()).trim().split(/\r?\n/):[];
+ if(ticket!==box.ticket||!box.isConnected)return;
+ msg.textContent=wave.name;
+ audio.onerror=()=>{msg.textContent='Не удалось открыть звук.';audio.hidden=true;points.replaceChildren()};
+ audio.onloadedmetadata=()=>{
+  audio.hidden=false;
+  if(!csv){msg.textContent+=files.length>1?' · Имя CSV не совпадает':' · Без меток';return}
+  if(rows.shift()?.trim()!=='record_id,time_ms'){msg.textContent+=' · Проверь формат CSV';return}
+  const stamps=new Set();
+  for(const row of rows){
+   const parts=row.trim().split(',');
+   if(parts.length===2&&parts[0]===id&&/^\d+$/.test(parts[1])&&+parts[1]<audio.duration*1000)stamps.add(+parts[1]);
+  }
+  if(!stamps.size){msg.textContent+=' · Нет подходящих меток';return}
+  const fmt=t=>Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0');
+  for(const ms of [...stamps].sort((a,b)=>a-b)){
+   const btn=document.createElement('button'),start=Math.max(0,ms/1000-5);
+   btn.textContent='▶  '+fmt(ms/1000)+(ms%1000?','+String(ms%1000).padStart(3,'0').replace(/0+$/,''):'');
+   const seek=document.createElement('span');seek.textContent='Слушать с '+fmt(start)+(ms%1000&&start>0?','+String(ms%1000).padStart(3,'0').replace(/0+$/,''):'');
+   btn.append(seek);points.append(btn);
+   btn.onclick=()=>{points.querySelectorAll('button').forEach(b=>b.ariaPressed=String(b===btn));audio.currentTime=start;audio.play().catch(()=>{})};
+  }
+ };
+ audio.src=box.url=URL.createObjectURL(wave);
+}
+function release(box){
+ if(!box?.url)return;
+ const a=box.querySelector('audio');a.onloadedmetadata=a.onerror=null;a.pause();a.removeAttribute('src');a.load();URL.revokeObjectURL(box.url);box.url=null;
+}
+document.addEventListener('change',e=>{if(e.target.matches('.local input'))loadPair(e.target).catch(()=>{e.target.closest('.local').querySelector('p').textContent='Не удалось прочитать файл.'})});
+document.querySelector('#local').onclick=()=>{
+ const root=phones.children[0];if(root.querySelector('.sheet-overlay'))closeSheet(0);
+ if(!root.querySelector('.local')){root.querySelector('[data-id="wave"]').click();root.querySelector('[data-action="capture"]').click()}
+ root.querySelector('.local input').focus();
+};
+function view(state) {
+  if (state.page === 'memory') return memory(state);
+  if (state.page === 'wave') return top('Записи','capture','Добавить запись') + search('Найти разговор') + group(records.map(recordRow).join(''),'searchable');
+  if (state.page === 'person') return personView(getContact(state.id));
+  if (state.page === 'record') return transcript(state,getRecord(state.id));
+  if (state.page === 'fact') {
+    const fact = getFact(state.id);
+    return back + '<header class="detail"><div class="person">' + getContact(fact.contact).name + '</div><h1>' + fact.value + '</h1><div class="predicate">' + fact.predicate + '</div></header>' +
+      label('Источник') + '<div class="group quote-group"><p class="quote">«' + source(fact).text + '»</p><button class="link" data-action="record" data-id="' + fact.record + '" data-evidence="' + fact.position + '">' + icon('wave') + 'Открыть разговор</button></div>';
+  }
+  if (state.page === 'settings') return back + '<h1 class="large-title">Настройки</h1>' + label('Подключение') +
+    group('<label class="field">Адрес сервера<input placeholder="https://…" disabled></label><label class="field">Токен<input type="password" disabled></label>') +
+    '<p class="note">Подключение к серверу доступно в приложении.</p>';
+  if (state.page === 'capture') return captureView(state.uploadPhase);
+  return back + '<h1 class="large-title">Новый человек</h1>' +
+    group('<label class="field">Имя и фамилия<input disabled placeholder="Например, Анна Смирнова"></label>') +
+    '<p class="note">Добавление людей доступно в приложении.</p>';
+}
+const phones = document.querySelector('.phones');
+const states = initial.map(state => ({...state,history:[],uploadPhase:'idle',question:'',searchPhase:'idle',searchRequest:0}));
+phones.innerHTML = states.map((_,index) => '<section class="device" aria-label="Макет iPhone ' + (index + 1) + '"><div class="status"><span>9:41</span><div class="island"></div><span class="icons">' + icon('wifi') + icon('battery') + '</span></div><div class="content"></div><nav class="tabbar" aria-label="Разделы приложения"></nav></section>').join('');
+function render(index, preserveScroll = false) {
+  const state = states[index];
+  const root = phones.children[index];
+  const content = root.querySelector('.content');
+  const nav = root.querySelector('.tabbar');
+  const scroll = preserveScroll ? content.scrollTop : 0;
+  release(content.querySelector('.local'));content.innerHTML = view(state);
+  content.scrollTop = scroll;
+  const evidence = content.querySelector('.transcript.evidence');
+  if (!preserveScroll && evidence) {
+    const offset = evidence.getBoundingClientRect().top - content.getBoundingClientRect().top;
+    if (offset + evidence.offsetHeight > content.clientHeight) content.scrollTop = Math.max(0,offset - 14);
+  }
+  nav.innerHTML = [['memory','Память'],['wave','Записи']].map(([key,text]) =>
+    '<button class="tab ' + (state.tab === key ? 'active' : '') + '" aria-current="' + (state.tab === key ? 'page' : 'false') + '" data-action="tab" data-id="' + key + '">' + icon(key) + text + '</button>'
+  ).join('') + '<div class="home"></div>';
+}
+function openSheet(index, position) {
+  const state = states[index];
+  const root = phones.children[index];
+  state.position = position;
+  root.insertAdjacentHTML('beforeend',voiceSheet(state,getRecord(state.id),index));
+  root.querySelector('.content').inert = true;
+  root.querySelector('.tabbar').inert = true;
+  root.querySelector('[data-action="close-sheet"]').focus();
+}
+function closeSheet(index, redraw = false) {
+  const state = states[index];
+  const root = phones.children[index];
+  const position = state.position;
+  root.querySelector('.sheet-overlay').remove();
+  root.querySelector('.content').inert = false;
+  root.querySelector('.tabbar').inert = false;
+  state.position = null;
+  if (redraw) {
+    state.assigned = position;
+    render(index,true);
+    state.assigned = null;
+  }
+  root.querySelector('[data-position="' + position + '"]')?.focus({preventScroll:true});
+}
+function assign(index, voice) {
+  const state = states[index];
+  getRecord(state.id).segments[state.position].voice = voice.id;
+  closeSheet(index,true);
+  states.forEach((other,i) => { if (i !== index && other.position == null) render(i,true); });
+}
+function matchQuestion(question) {
+  const normalized = question.toLocaleLowerCase('ru').trim().replace(/\s+/g,' ').replace(/[?.!]+$/u,'').trim();
+  return facts.find(fact => fact.match.test(normalized));
+}
+function refreshAnswer(state, root) {
+  const region = root.querySelector('.answer-region');
+  if (!region) return;
+  region.innerHTML = answerContent(state);
+  root.querySelector('.question-form button').setAttribute('aria-disabled',String(state.searchPhase === 'busy'));
+}
+function askQuestion(state, root, question) {
+  const prompt = question.trim();
+  if (!prompt || state.searchPhase === 'busy') return;
+  const request = ++state.searchRequest;
+  state.question = prompt;
+  state.searchPhase = 'busy';
+  refreshAnswer(state,root);
+  window.setTimeout(() => {
+    if (request !== state.searchRequest) return;
+    state.answer = matchQuestion(prompt);
+    state.searchPhase = 'done';
+    refreshAnswer(state,root);
+  },380);
+}
+states.forEach((state,index) => {
+  const root = phones.children[index];
+  root.addEventListener('click',event => {
+    if (event.target.matches('[data-dismiss]')) { closeSheet(index); return; }
+    const button = event.target.closest('[data-action]');
+    if (!button) return;
+    const {action,id,scope,position,evidence} = button.dataset;
+
+    if (action === 'example') {
+      const question = getFact(id).question;
+      state.searchPhase = 'idle';
+      root.querySelector('.question-form input').value = question;
+      askQuestion(state,root,question);
+      return;
+    }
+    if (action === 'jump') { state.evidence=Number(position); render(index);root.querySelector('.track button[aria-pressed="true"]').focus({preventScroll:true});return; }
+    if (action === 'choose') { openSheet(index,Number(position)); return; }
+    if (action === 'close-sheet') { closeSheet(index); return; }
+    if (action === 'assign' || action === 'assign-contact') {
+      const record = getRecord(state.id);
+      if (action === 'assign') { assign(index,record.voices.find(voice => voice.id === id)); return; }
+      const contact = getContact(id);
+      const voice = {id:'contact-' + id,name:contact.name,contactId:id};
+      record.voices.push(voice);
+      assign(index,voice);
+      return;
+    }
+    if (action === 'scope') {
+      if (state.scope === scope) return;
+      const control = root.querySelector('.scope');
+      control.dataset.scope = scope;
+      state.scope = scope;
+      const people = scope === 'people';
+      const add = people ? 'new-person' : 'settings';
+      const toolbar = root.querySelector('.navline .iconbutton');
+      toolbar.dataset.action = add;
+      toolbar.setAttribute('aria-label',people ? 'Добавить человека' : 'Настройки');
+      toolbar.innerHTML = icon(people ? 'plus' : 'gear');
+      root.querySelector('.memory-pane').innerHTML = memoryPane(state);
+      control.querySelectorAll('button').forEach(item => item.setAttribute('aria-pressed',String(item.dataset.scope === scope)));
+      return;
+    }
+    if (action === 'tab') {
+      state.tab = id;
+      state.page = id;
+      state.history = [];
+      state.evidence = null;
+    } else if (action === 'back') {
+      Object.assign(state,state.history.pop() || {page:state.tab,evidence:null});
+    } else {
+      state.history.push({page:state.page,id:state.id,evidence:state.evidence});
+      state.page = action;
+      state.id = id;
+      state.evidence = evidence === undefined ? null : Number(evidence);
+    }
+    render(index);
+  });
+  root.addEventListener('input',event => {
+    if (event.target.matches('.question-form input')) {
+      state.question = event.target.value;
+      state.searchRequest++;
+      state.searchPhase = 'idle';
+      refreshAnswer(state,root);
+      return;
+    }
+    if (!event.target.matches('.search input')) return;
+    const query = event.target.value.trim().toLocaleLowerCase('ru');
+    const list = root.querySelector('.searchable');
+    let shown = 0;
+    list.querySelectorAll('.row').forEach(row => {
+      row.hidden = !row.textContent.toLocaleLowerCase('ru').includes(query);
+      if (!row.hidden) shown++;
+    });
+    list.querySelector('.empty')?.remove();
+    if (!shown) list.insertAdjacentHTML('beforeend','<p class="empty">Ничего не найдено</p>');
+  });
+  root.addEventListener('submit',event => {
+    if (event.target.matches('.question-form')) {
+      event.preventDefault();
+      askQuestion(state,root,event.target.elements.question.value);
+      return;
+    }
+    if (!event.target.matches('.sheet form')) return;
+    event.preventDefault();
+    const input = event.target.elements.voice;
+    const name = input.value.trim();
+    if (!name) { input.setCustomValidity('Введи имя или роль'); input.reportValidity(); return; }
+    const record = getRecord(state.id);
+    let voice = record.voices.find(item => !item.contactId && item.name === name);
+    if (!voice) {
+      voice = {id:'manual-' + record.voices.length,name};
+      record.voices.push(voice);
+    }
+    assign(index,voice);
+  });
+  root.addEventListener('input',event => {
+    if (event.target.matches('.sheet input')) event.target.setCustomValidity('');
+  });
+  root.addEventListener('keydown',event => {
+    const sheet = root.querySelector('.sheet');
+    if (!sheet) return;
+    if (event.key === 'Escape') { event.preventDefault(); closeSheet(index); return; }
+    if (event.key !== 'Tab') return;
+    const controls = [...sheet.querySelectorAll('button,input')];
+    if (event.shiftKey && document.activeElement === controls[0]) {
+      event.preventDefault();
+      controls.at(-1).focus();
+    } else if (!event.shiftKey && document.activeElement === controls.at(-1)) {
+      event.preventDefault();
+      controls[0].focus();
+    }
+  });
+  render(index);
+});
+const theme = document.querySelector('.theme');
+function updateTheme() {
+  theme.innerHTML = (document.body.classList.contains('dark') ? icon('sun') : icon('moon')) + (document.body.classList.contains('dark') ? 'Светлая тема' : 'Тёмная тема');
+}
+theme.addEventListener('click',() => { document.body.classList.toggle('dark'); updateTheme(); });
+updateTheme();
+})();
+</script>
+</body>
+</html>
